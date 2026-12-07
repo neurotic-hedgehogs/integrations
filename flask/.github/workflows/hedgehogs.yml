@@ -1,0 +1,14 @@
+name: hedgehogs
+on: [pull_request]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  hedgehogs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: neurotic-hedgehogs/action@v1
+        with:
+          # Flask tests (app.test_client()) are auto-detected and recorded.
+          project_key: ${{ secrets.HEDGEHOGS_PROJECT_KEY }}

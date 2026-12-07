@@ -1,0 +1,10 @@
+{
+  "optimizer": "qd",
+  "personas": [
+    { "name": "alice", "login": { "path": "/api/login", "method": "post",
+      "body": { "email": "alice@yourapp.test", "password": "replace-me" }, "token_from": "cookie:session" } },
+    { "name": "bob", "login": { "path": "/api/login", "method": "post",
+      "body": { "email": "bob@yourapp.test", "password": "replace-me" }, "token_from": "cookie:session" } }
+  ],
+  "upload": true
+}

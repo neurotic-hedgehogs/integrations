@@ -1,0 +1,19 @@
+name: hedgehogs
+on: [pull_request]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  hedgehogs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+      - uses: neurotic-hedgehogs/action@v1
+        with:
+          # Your request specs, wired with NhRecorder (see README) — writes the scape to $NH_SCAPE_OUT.
+          test_command: "bundle exec rspec"
+          project_key: ${{ secrets.HEDGEHOGS_PROJECT_KEY }}

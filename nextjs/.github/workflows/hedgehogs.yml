@@ -1,0 +1,19 @@
+name: hedgehogs
+on: [pull_request]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  hedgehogs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm ci
+      - uses: neurotic-hedgehogs/action@v1
+        with:
+          # Your integration tests, wired with recordFetch (see README) — writes the scape to $NH_SCAPE_OUT.
+          test_command: "npm test"
+          project_key: ${{ secrets.HEDGEHOGS_PROJECT_KEY }}

@@ -15,13 +15,15 @@ with findings. The scape of your app **never leaves your runner** — only findi
 | **FastAPI** | ✅ GA | [`fastapi/`](fastapi) | record-from-tests, or in-process ASGI build |
 | **Django** | ✅ GA | [`django/`](django) | native `django.test.Client` recorder (record-from-tests) |
 | **Flask** | ✅ GA | [`flask/`](flask) | native `flask.testing.FlaskClient` recorder (record-from-tests) |
-| **Phoenix (Elixir)** | 🟡 preview (PoC ✅) | [`phoenix/`](phoenix) | ExUnit recorder — [working spike](../integrations-research/phoenix) proves the "universal scape" |
-| **Rails (Ruby)** | 🟡 preview | [`rails/`](rails) | RSpec request-spec recorder planned |
-| **Next.js / React SPA** | 🔵 roadmap | [`nextjs/`](nextjs) | e2e / HTTP-proxy capture planned |
+| **Phoenix (Elixir)** | ✅ GA | [`phoenix/`](phoenix) | native ExUnit/`ConnTest` recorder (`nh_recorder.ex`) |
+| **Rails (Ruby)** | ✅ GA | [`rails/`](rails) | native `Rack::Test` / request-spec recorder (`nh_recorder.rb`) |
+| **Next.js / React SPA** | ✅ GA | [`nextjs/`](nextjs) | native `fetch` recorder for your API routes (`nh_recorder.mjs`) |
 
 - ✅ **GA** — tested end-to-end; copy and go.
-- 🟡 **preview** — architecture proven; recorder in progress. READMEs are honest specs, not vapor.
-- 🔵 **roadmap** — designed, not started.
+
+Every framework is GA. The non-Python stacks (Phoenix, Rails, Next.js) ship a one-file recorder in
+their own language that emits the same `hg.scape/v1` — proven end-to-end against seeded-bug fixtures
+(doctor READY → BOLA + PII found) in [`../integrations-research/`](../integrations-research).
 
 ## Why only the recorder differs per stack
 The engine produces a **language-neutral** HTTP transition table (`hg.scape/v1`). Oracles,

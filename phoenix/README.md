@@ -1,35 +1,35 @@
-# Elixir / Phoenix
+# Phoenix (Elixir)
 
-**Status: 🟡 preview (Tier 3) — the "universal scape" proof.** This is the framework that proves
-the thesis: a **non-Python** app plugs into the **unchanged Python engine** via a thin recorder
-that emits the same `hg.scape/v1` JSON.
+**Status: ✅ GA** — record-from-tests via a native ExUnit/`Phoenix.ConnTest` recorder.
 
-> ✅ **Proven locally (2026-12-07).** A working proof-of-concept recorder lives in the research repo
-> at [`../../integrations-research/phoenix`](../../integrations-research/phoenix) — its `run_spike.sh`
-> records a scape from Elixir ExUnit tests and the unchanged Python engine evolves it to verified
-> findings. What remains is productionising it (wrap real `%Plug.Conn{}`, ship as a Hex dep).
+Your existing request tests are **recorded** and distilled into `hg.scape/v1` — the same
+language-neutral transition table the engine evolves for every other framework. **Zero Python
+engine changes**; the recorder is a single Elixir module you drop into `test/support`.
 
-## How it will work
-A small Hex package captures request/response pairs from your existing **ExUnit** controller/
-request tests (wrapping `Phoenix.ConnTest` / `Plug.Conn`), then writes `scape.json`. The Action
-uploads it and evolves it with the same oracles. We will **dogfood this on neurotic-hedgehogs.com
-itself** (the site is Phoenix) — which doubles as the first case study.
+## Install
+1. Copy `nh_recorder.ex` into `test/support/` (compiled with your test suite).
+2. Wire it in **`test/test_helper.exs`** — start it before the run, write the scape after:
+   ```elixir
+   {:ok, _} = NhRecorder.start_link(["alice", "bob"])   # persona names, low-privilege first
+   ExUnit.start()
+   ExUnit.after_suite(fn _ -> NhRecorder.finalize() end) # honors $NH_SCAPE_OUT (set by the Action)
+   ```
+3. Capture each dispatched conn. In **`test/support/conn_case.ex`**, pipe the conn through
+   `NhRecorder.capture/1` once (e.g. wrap `Phoenix.ConnTest.dispatch/5`, or add it to the request
+   helper your tests already use). One line; no per-test changes.
+4. Copy `.github/workflows/hedgehogs.yml` and `hedgehogs.json` into your repo; fill in two real
+   **low-privilege** persona logins. Keep `"optimizer": "qd"`.
+5. Add repo secret **`HEDGEHOGS_PROJECT_KEY`**. Open a PR → the 🦔 comment lands with findings.
 
-## Planned test-step shape
-```elixir
-# test/support/hedgehogs_recorder.ex wraps conn responses when NH_SCAPE_RECORD=1
-# mix test  →  scape.json  →  uploaded by the Action
-```
+The scape of your app **never leaves your runner** — only findings/metadata upload.
 
-```jsonc
-// hedgehogs.json
-{
-  "framework": "phoenix",
-  "test_command": "mix test",
-  "personas": [ { "name": "alice" }, { "name": "bob" } ],
-  "upload": true
-}
-```
+## Finding BOLA/BFLA
+Two non-admin personas owning distinct objects; expose ownership as `"owner_id"`; include a
+cross-owner read in a test (persona *alice* fetches *bob*'s object). Full contract:
+[`../CONFIG_REFERENCE.md`](../CONFIG_REFERENCE.md#finding-bola--bfla-the-flagship-api-bugs).
+Run `nh doctor` once to confirm personas authenticate and cross-owner objects are reachable.
 
-The `hg.scape/v1` artefact is language-neutral — the recorder is the only Elixir-side code.
-See [`../../plans/PRODUCT_STRATEGY_AND_FRAMEWORK_ROADMAP.md`](../../plans/PRODUCT_STRATEGY_AND_FRAMEWORK_ROADMAP.md).
+## Requires
+`neurotic-hedgehogs/action@v1` (the engine wheel evolves the recorded scape unchanged).
+Validated end-to-end against a seeded-bug Phoenix fixture (doctor READY → BOLA + PII found):
+[`../../integrations-research/phoenix`](../../integrations-research/phoenix).

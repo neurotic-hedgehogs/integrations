@@ -1,0 +1,20 @@
+name: hedgehogs
+on: [pull_request]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  hedgehogs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "27"
+          elixir-version: "1.17"
+      - run: mix deps.get
+      - uses: neurotic-hedgehogs/action@v1
+        with:
+          # Your ExUnit suite, wired with NhRecorder (see README) — writes the scape to $NH_SCAPE_OUT.
+          test_command: "mix test"
+          project_key: ${{ secrets.HEDGEHOGS_PROJECT_KEY }}

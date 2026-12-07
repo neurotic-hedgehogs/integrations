@@ -1,0 +1,16 @@
+name: hedgehogs
+on: [pull_request]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  hedgehogs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: neurotic-hedgehogs/action@v1
+        with:
+          # Path to your FastAPI app object. Auto-detected (app/main.py, app.py,
+          # main.py, src/main.py) if you omit it.
+          app: app/main.py
+          project_key: ${{ secrets.HEDGEHOGS_PROJECT_KEY }}

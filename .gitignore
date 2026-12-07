@@ -1,0 +1,7 @@
+# run scratch
+**/.hedgehogs/
+**/runs/
+**/scape.json
+**/pack*.json
+**/__pycache__/
+*.pyc

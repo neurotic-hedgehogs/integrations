@@ -1,0 +1,16 @@
+name: hedgehogs
+on: [pull_request]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  hedgehogs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: neurotic-hedgehogs/action@v1
+        with:
+          # A pytest suite is auto-detected (conftest.py / tests/ / test_*.py) and the
+          # scape is recorded from it. Set test_command only to override the default.
+          # test_command: "pytest -q tests/api"
+          project_key: ${{ secrets.HEDGEHOGS_PROJECT_KEY }}

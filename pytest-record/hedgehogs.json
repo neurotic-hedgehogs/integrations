@@ -1,0 +1,7 @@
+{
+  "personas": [
+    { "name": "alice" },
+    { "name": "bob" }
+  ],
+  "upload": true
+}

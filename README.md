@@ -15,30 +15,33 @@ with findings. The scape of your app **never leaves your runner** — only findi
 | **FastAPI** | ✅ GA | [`fastapi/`](fastapi) | record-from-tests, or in-process ASGI build |
 | **Django** | ✅ GA | [`django/`](django) | native `django.test.Client` recorder (record-from-tests) |
 | **Flask** | ✅ GA | [`flask/`](flask) | native `flask.testing.FlaskClient` recorder (record-from-tests) |
-| **Phoenix (Elixir)** | ✅ GA | [`phoenix/`](phoenix) | native ExUnit/`ConnTest` recorder (`nh_recorder.ex`) |
 | **Rails (Ruby)** | ✅ GA | [`rails/`](rails) | native `Rack::Test` / request-spec recorder (`nh_recorder.rb`) |
 | **Next.js / React SPA** | ✅ GA | [`nextjs/`](nextjs) | native `fetch` recorder for your API routes (`nh_recorder.mjs`) |
+| **Phoenix (Elixir)** | 🟡 preview | [`phoenix/`](phoenix) | native ExUnit/`ConnTest` recorder (`nh_recorder.ex`) — hardened for real `%Plug.Conn{}`, pending validation against a real Phoenix suite |
 
 - ✅ **GA** — tested end-to-end; copy and go.
+- 🟡 **preview** — recorder implemented and unit-correct; not yet validated against a real app of
+  that framework. Known caveats are documented in the folder README.
 
-Every framework is GA. The non-Python stacks (Phoenix, Rails, Next.js) ship a one-file recorder in
-their own language that emits the same `hg.scape/v1` — proven end-to-end against seeded-bug fixtures
-(doctor READY → BOLA + PII found) in [`../integrations-research/`](../integrations-research).
+The non-Python stacks ship a one-file recorder in their own language that emits the same
+`hg.scape/v1`. Rails and Next.js are proven end-to-end against seeded-bug fixtures (doctor READY →
+BOLA + PII). Phoenix is validated against a plain-map fixture and hardened for real `%Plug.Conn{}`
+header shapes, but has not yet been run against a real Phoenix application — see its README.
 
 ## Why only the recorder differs per stack
 The engine produces a **language-neutral** HTTP transition table (`hg.scape/v1`). Oracles,
 evolution, verification, pack replay and the dashboard all run on *that*. The only framework-coupled
 component is the **recorder** that captures request/response pairs. So a new framework is "a thin
-recorder that emits the same JSON", never an engine port — which is why Phoenix and Rails need
-**zero** Python engine changes. See
-[`../plans/PRODUCT_STRATEGY_AND_FRAMEWORK_ROADMAP.md`](../plans/PRODUCT_STRATEGY_AND_FRAMEWORK_ROADMAP.md).
+recorder that emits the same JSON", never an engine port — which is why the non-Python stacks need
+**zero** Python engine changes. More at [neurotic-hedgehogs.com](https://neurotic-hedgehogs.com).
 
 ## Docs
 - [`CONFIG_REFERENCE.md`](CONFIG_REFERENCE.md) — every `hedgehogs.json` field, canonically.
 - [`PROD_E2E.md`](PROD_E2E.md) — the production acceptance test (fork the demo → PR → dashboard).
 
 ## How these configs are tested
-The validation harness lives in the internal research repo:
-`../integrations-research/harness/run_local.sh` runs the **exact production pipeline**
-(`action/scripts/run.sh`) against fixture apps for every GA integration and asserts that real
-findings are produced. A GA badge above means that harness is green.
+Each GA integration is validated end-to-end against a seeded-bug fixture app through the exact
+production pipeline (`neurotic-hedgehogs/action` → record a scape → evolve → verify), asserting that
+real findings are produced with zero false positives on a patched baseline. A ✅ GA badge above means
+that validation is green; 🟡 preview means the recorder is implemented but not yet validated against a
+real app of that framework.

@@ -154,16 +154,19 @@ module NhRecorder
       "#{tmpl}|#{method.upcase}|#{dump_sorted(vkey)}|#{persona}"
     end
 
-    # mirror Python json.dumps(x, sort_keys=True): object keys sorted, ", "/": " separators
+    # mirror Python json.dumps(x, sort_keys=True): object keys sorted, ", "/": " separators, and
+    # ensure_ascii=True (escape non-ASCII to \uXXXX) — Ruby's to_json emits raw UTF-8 by default, so
+    # without ascii_only a unicode body/param value yields a key that won't byte-match scape.py.
     def dump_sorted(v)
       case v
       when Hash
-        inner = v.sort_by { |k, _| k.to_s }.map { |k, val| "#{k.to_s.to_json}: #{dump_sorted(val)}" }.join(", ")
+        inner = v.sort_by { |k, _| k.to_s }
+                 .map { |k, val| "#{k.to_s.to_json(ascii_only: true)}: #{dump_sorted(val)}" }.join(", ")
         "{#{inner}}"
       when Array
         "[#{v.map { |e| dump_sorted(e) }.join(", ")}]"
       else
-        v.to_json
+        v.to_json(ascii_only: true)
       end
     end
 

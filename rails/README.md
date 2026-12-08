@@ -33,5 +33,6 @@ Run `nh doctor` once to confirm personas authenticate and cross-owner objects ar
 
 ## Requires
 `neurotic-hedgehogs/action@v1` (the engine wheel evolves the recorded scape unchanged).
-Validated end-to-end against a seeded-bug Rack/Rails fixture (doctor READY → BOLA + PII found):
-[`../../integrations-research/rails`](../../integrations-research/rails).
+Validated end-to-end against a seeded-bug Rack/Rails fixture (doctor READY → BOLA + PII found, zero
+false positives on a patched baseline). Transition-key serialization is verified byte-for-byte against
+the engine, including unicode (`ensure_ascii`) parity.

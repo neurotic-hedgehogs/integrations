@@ -33,4 +33,4 @@ nh evolve --config hedgehogs.json --scape scape.json --pack pack.json --out runs
 The recorder is the *only* framework-coupled component. Everything downstream (oracles,
 evolution, verification, pack replay, dashboard) runs on the language-neutral scape. That's why
 Django, Phoenix and Rails support is "write a thin recorder that emits the same JSON", not
-"port the engine". See [`../../plans/PRODUCT_STRATEGY_AND_FRAMEWORK_ROADMAP.md`](../../plans/PRODUCT_STRATEGY_AND_FRAMEWORK_ROADMAP.md).
+"port the engine". More at [neurotic-hedgehogs.com](https://neurotic-hedgehogs.com).

@@ -20,22 +20,30 @@ defmodule NhRecorder do
     Agent.start_link(fn -> %{records: [], pnames: persona_names} end, name: __MODULE__)
   end
 
-  @doc "Record one dispatched conn (plain map mirroring %Plug.Conn{} fields)."
+  @doc "Record one dispatched conn (a real %Plug.Conn{} or a plain map mirroring its fields)."
   def capture(conn) do
     rec = %{
       method: String.upcase(conn.method),
       path: conn.request_path,
       query: Map.get(conn, :query_string, "") || "",
-      req_headers: Map.get(conn, :req_headers, %{}),
+      req_headers: to_header_map(Map.get(conn, :req_headers, %{})),
       body: Map.get(conn, :body_params, %{}) || %{},
       status: conn.status,
-      resp_headers: Map.get(conn, :resp_headers, %{}),
+      resp_headers: to_header_map(Map.get(conn, :resp_headers, %{})),
       resp_body: conn.resp_body || ""
     }
 
     Agent.update(__MODULE__, fn st -> %{st | records: st.records ++ [rec]} end)
     conn
   end
+
+  # A real %Plug.Conn{} gives headers as a LIST of {name, value} tuples, not a map — indexing it
+  # with Map.get would crash. Normalize both shapes to a lowercase-keyed map. (Multiple set-cookie
+  # headers collapse to the last here; sufficient for persona fingerprinting + the kept scape headers.)
+  defp to_header_map(h) when is_map(h), do: h
+  defp to_header_map(h) when is_list(h),
+    do: Enum.into(h, %{}, fn {k, v} -> {String.downcase(to_string(k)), v} end)
+  defp to_header_map(_), do: %{}
 
   @doc "Distil all captured records into hg.scape/v1 and write it as JSON."
   # out_path defaults to $NH_SCAPE_OUT (the convention the Action sets) then "scape.json",
@@ -171,15 +179,21 @@ defmodule NhRecorder do
   end
 
   # match Python json.dumps(vkey, sort_keys=True) for the cases that occur
+  defp encode_vkey(nil), do: "null"
+  defp encode_vkey(true), do: "true"
+  defp encode_vkey(false), do: "false"
   defp encode_vkey(v) when is_integer(v), do: Integer.to_string(v)
   defp encode_vkey(v) when is_binary(v), do: :json.encode(v) |> IO.iodata_to_binary()
+  defp encode_vkey(v) when is_list(v), do: "[" <> Enum.map_join(v, ", ", &encode_vkey/1) <> "]"
 
   defp encode_vkey(v) when is_map(v) do
     inner =
       v
       |> Enum.sort_by(fn {k, _} -> to_string(k) end)
+      # recurse on the VALUE (not :json.encode) so a nested map/list renders with Python's
+      # ", "/": " spacing instead of compact JSON — else a nested body mismatches the key.
       |> Enum.map(fn {k, val} ->
-        "#{:json.encode(to_string(k)) |> IO.iodata_to_binary()}: #{:json.encode(val) |> IO.iodata_to_binary()}"
+        "#{:json.encode(to_string(k)) |> IO.iodata_to_binary()}: #{encode_vkey(val)}"
       end)
       |> Enum.join(", ")
 

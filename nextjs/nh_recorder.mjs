@@ -36,8 +36,12 @@ export async function recordFetch(url, init = {}) {
   const respBody = await res.clone().text();
   const respHeaders = {};
   for (const [k, v] of res.headers) respHeaders[k.toLowerCase()] = v;
+  // init.headers may be a plain object OR a Headers instance (the idiomatic fetch shape).
+  // Object.entries(new Headers(...)) is [] — which would silently drop cookie/authorization and
+  // collapse every request to the "anon" persona. Handle both shapes.
   const reqHeaders = {};
-  for (const [k, v] of Object.entries(init.headers || {})) reqHeaders[k.toLowerCase()] = v;
+  const hentries = init.headers instanceof Headers ? [...init.headers] : Object.entries(init.headers || {});
+  for (const [k, v] of hentries) reqHeaders[k.toLowerCase()] = v;
   let body = null;
   if (init.body) { try { body = JSON.parse(init.body); } catch { body = null; } }
   capture({
@@ -143,13 +147,21 @@ function transitionKey(tmpl, method, vkey, persona) {
   return `${tmpl}|${method.toUpperCase()}|${dumpSorted(vkey)}|${persona}`;
 }
 
-// mirror Python json.dumps(x, sort_keys=True): sorted object keys, ", "/": " separators, no spaces in arrays... matching python
+// JSON string with Python's ensure_ascii=True parity: escape every non-ASCII codepoint (>=0x80)
+// to \uXXXX. JSON.stringify emits raw UTF-8, so without this a unicode body/param value (café,
+// a name, an email) produces a transition key that does not byte-match scape.py → silent miss.
+function jstr(s) {
+  return JSON.stringify(s).replace(/[\u0080-\uffff]/g,
+    (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
+}
+
+// mirror Python json.dumps(x, sort_keys=True): sorted object keys, ", "/": " separators.
 function dumpSorted(v) {
   if (v === null) return "null";
   if (typeof v === "number" || typeof v === "boolean") return JSON.stringify(v);
-  if (typeof v === "string") return JSON.stringify(v);
+  if (typeof v === "string") return jstr(v);
   if (Array.isArray(v)) return `[${v.map(dumpSorted).join(", ")}]`;
-  const inner = Object.keys(v).sort().map((k) => `${JSON.stringify(k)}: ${dumpSorted(v[k])}`).join(", ");
+  const inner = Object.keys(v).sort().map((k) => `${jstr(k)}: ${dumpSorted(v[k])}`).join(", ");
   return `{${inner}}`;
 }
 

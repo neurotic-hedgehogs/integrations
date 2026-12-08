@@ -1,8 +1,7 @@
 # Production end-to-end acceptance test
 
-What "works in prod" means, and how to prove it. The local harness
-(`../integrations-research/harness/run_local.sh`) covers everything **except** the upload + PR
-comment, which need a real project key and a real PR.
+What "works in prod" means, and how to prove it. Everything except the upload + PR comment can be
+exercised locally from your own repo; the upload + comment need a real project key and a real PR.
 
 ## The full path
 ```
@@ -30,11 +29,11 @@ PR opened → Action boots → scape acquired (record-from-tests or in-process b
    - the check is **green** (we never block the build).
 
 ## Testing the upload locally (optional, needs a key)
-Point a local run at prod with a real key — this is the only part the local harness skips:
+From **your own project** (with the `hedgehogs.json` + recorder wired per your stack's README), point
+a local run at prod with a real key:
 ```bash
 export HEDGEHOGS_PROJECT_KEY=hg_...   # from the dashboard
-cd ../integrations-research/fastapi           # any research boilerplate app
-NH_API_URL=https://neurotic-hedgehogs.com bash ../../action/scripts/run.sh
+NH_API_URL=https://neurotic-hedgehogs.com   # then run your test/record step as the Action does
 # expect: "findings uploaded to the dashboard" + a /dashboard/runs/<id> URL
 ```
 Don't commit the key. Prefer running it via a throwaway shell/env, never in a tracked file.

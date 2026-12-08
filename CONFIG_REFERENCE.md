@@ -31,7 +31,7 @@ In-process FastAPI build:
 | `generations` | int | `20` | Evolution generations. |
 | `sigma` | float | `0.3` | ES mutation scale. |
 | `seed` | int | `0` | Determinism. |
-| `optimizer` | string | `es` | `es` or `neat`. |
+| `optimizer` | string | `es` | Search strategy: `es` (default), `neat`, or the Quality-Diversity family `qd` / `cma-mae` / `seq-qd`. **`qd` is recommended for BOLA/BFLA** — it illuminates a behavior space (cross-owner reads × chain depth × persona) so stepping-stone exploits survive and recombine; the GA framework configs set it. `cma-mae` is a soft-archive QD variant; `seq-qd` adds sequence-space illumination. |
 | `curriculum` | bool | `true` | Unlock harder oracles as generations progress. |
 | `device` | string | `auto` | `auto`/`cpu`/`cuda`/`mps` (GPU path needs the `[gpu]` extra). |
 | `scape` | string | — | Pre-built scape path (skips build). |

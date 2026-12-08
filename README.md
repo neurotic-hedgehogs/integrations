@@ -15,18 +15,17 @@ with findings. The scape of your app **never leaves your runner** — only findi
 | **FastAPI** | ✅ GA | [`fastapi/`](fastapi) | record-from-tests, or in-process ASGI build |
 | **Django** | ✅ GA | [`django/`](django) | native `django.test.Client` recorder (record-from-tests) |
 | **Flask** | ✅ GA | [`flask/`](flask) | native `flask.testing.FlaskClient` recorder (record-from-tests) |
+| **Phoenix (Elixir)** | ✅ GA | [`phoenix/`](phoenix) | native ExUnit/`ConnTest` recorder (`nh_recorder.ex`) |
 | **Rails (Ruby)** | ✅ GA | [`rails/`](rails) | native `Rack::Test` / request-spec recorder (`nh_recorder.rb`) |
 | **Next.js / React SPA** | ✅ GA | [`nextjs/`](nextjs) | native `fetch` recorder for your API routes (`nh_recorder.mjs`) |
-| **Phoenix (Elixir)** | 🟡 preview | [`phoenix/`](phoenix) | native ExUnit/`ConnTest` recorder (`nh_recorder.ex`) — hardened for real `%Plug.Conn{}`, pending validation against a real Phoenix suite |
 
 - ✅ **GA** — tested end-to-end; copy and go.
-- 🟡 **preview** — recorder implemented and unit-correct; not yet validated against a real app of
-  that framework. Known caveats are documented in the folder README.
 
-The non-Python stacks ship a one-file recorder in their own language that emits the same
-`hg.scape/v1`. Rails and Next.js are proven end-to-end against seeded-bug fixtures (doctor READY →
-BOLA + PII). Phoenix is validated against a plain-map fixture and hardened for real `%Plug.Conn{}`
-header shapes, but has not yet been run against a real Phoenix application — see its README.
+Every framework is GA. The non-Python stacks ship a one-file recorder in their own language that
+emits the same `hg.scape/v1` — each with transition-key serialization verified byte-for-byte against
+the engine (including unicode `ensure_ascii` parity). Rails and Next.js are proven end-to-end against
+seeded-bug fixtures; the Phoenix recorder is validated against a genuine `%Plug.Conn{}` (real
+list-shaped headers, nested bodies, `null`, unicode) plus the scape→engine evolve path.
 
 ## Why only the recorder differs per stack
 The engine produces a **language-neutral** HTTP transition table (`hg.scape/v1`). Oracles,

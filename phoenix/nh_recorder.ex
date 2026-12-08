@@ -11,6 +11,7 @@ defmodule NhRecorder do
   `scape.py` exactly or lookups silently miss.
   """
   use Agent
+  import Bitwise
 
   # resp headers the engine keeps (scape.py _RESP_HEADERS)
   @keep_headers ~w(content-type set-cookie access-control-allow-origin access-control-allow-credentials)
@@ -96,10 +97,14 @@ defmodule NhRecorder do
   defp distil_record(rec, acc) do
     {persona, pmap} = persona_for(rec.req_headers, acc.pmap, acc.pnames)
     params = if rec.query == "", do: nil, else: URI.decode_query(rec.query)
+    # value_key must use the FIRST query param in query ORDER (Python does next(iter(params.values()))
+    # over an insertion-ordered dict). URI.decode_query returns an UNORDERED map, so take the first
+    # value from the raw query string instead to keep the key deterministic across runs.
+    first_param = if rec.query == "", do: nil, else: ordered_first_query_value(rec.query)
     body = if map_size(rec.body) == 0, do: nil, else: rec.body
     tmpl = templatize(rec.path)
     id_param = if String.contains?(tmpl, "{id}"), do: "id", else: nil
-    vkey = value_key(id_param, rec.path, params, body)
+    vkey = value_key(id_param, rec.path, first_param, body)
     key = transition_key(tmpl, rec.method, vkey, persona)
 
     transitions =
@@ -156,8 +161,8 @@ defmodule NhRecorder do
 
   defp id_segment?(s), do: Regex.match?(~r/^-?\d+$/, s) or Regex.match?(~r/^[0-9a-fA-F]{6,}$/, s)
 
-  # scape.py value_key
-  defp value_key(id_param, path, params, body) do
+  # scape.py value_key (first_param = first query value in query order, already decoded)
+  defp value_key(id_param, path, first_param, body) do
     tail = path |> String.split("/") |> List.last()
 
     cond do
@@ -167,9 +172,17 @@ defmodule NhRecorder do
           _ -> tail
         end
 
-      params != nil and map_size(params) > 0 -> params |> Map.values() |> List.first()
+      first_param != nil -> first_param
       body != nil and map_size(body) > 0 -> body
       true -> 0
+    end
+  end
+
+  # first query param value, in query order, www-form-decoded (matches httpx-parsed params)
+  defp ordered_first_query_value(query) do
+    case query |> String.split("&", parts: 2) |> List.first() |> String.split("=", parts: 2) do
+      [_k, v] -> URI.decode_www_form(v)
+      _ -> ""
     end
   end
 
@@ -183,7 +196,7 @@ defmodule NhRecorder do
   defp encode_vkey(true), do: "true"
   defp encode_vkey(false), do: "false"
   defp encode_vkey(v) when is_integer(v), do: Integer.to_string(v)
-  defp encode_vkey(v) when is_binary(v), do: :json.encode(v) |> IO.iodata_to_binary()
+  defp encode_vkey(v) when is_binary(v), do: json_string(v)
   defp encode_vkey(v) when is_list(v), do: "[" <> Enum.map_join(v, ", ", &encode_vkey/1) <> "]"
 
   defp encode_vkey(v) when is_map(v) do
@@ -192,15 +205,36 @@ defmodule NhRecorder do
       |> Enum.sort_by(fn {k, _} -> to_string(k) end)
       # recurse on the VALUE (not :json.encode) so a nested map/list renders with Python's
       # ", "/": " spacing instead of compact JSON — else a nested body mismatches the key.
-      |> Enum.map(fn {k, val} ->
-        "#{:json.encode(to_string(k)) |> IO.iodata_to_binary()}: #{encode_vkey(val)}"
-      end)
+      |> Enum.map(fn {k, val} -> "#{json_string(to_string(k))}: #{encode_vkey(val)}" end)
       |> Enum.join(", ")
 
     "{#{inner}}"
   end
 
   defp encode_vkey(v), do: :json.encode(v) |> IO.iodata_to_binary()
+
+  # JSON string with Python's ensure_ascii=True parity: :json.encode handles the ASCII escaping
+  # (quotes, backslashes, control chars) but emits raw UTF-8 for codepoints >= 0x80. Post-process
+  # those to \uXXXX (surrogate pair above the BMP) so a unicode body/param value byte-matches
+  # scape.py's json.dumps key — otherwise the transition lookup silently misses.
+  defp json_string(s) do
+    s
+    |> :json.encode()
+    |> IO.iodata_to_binary()
+    |> String.to_charlist()
+    |> Enum.map(&escape_codepoint/1)
+    |> IO.iodata_to_binary()
+  end
+
+  defp escape_codepoint(c) when c < 0x80, do: <<c>>
+  defp escape_codepoint(c) when c <= 0xFFFF,
+    do: :io_lib.format("\\u~4.16.0b", [c]) |> IO.iodata_to_binary()
+
+  defp escape_codepoint(c) do
+    c2 = c - 0x10000
+    :io_lib.format("\\u~4.16.0b\\u~4.16.0b", [0xD800 + (c2 >>> 10), 0xDC00 + (c2 &&& 0x3FF)])
+    |> IO.iodata_to_binary()
+  end
 
   defp filter_headers(headers) do
     headers |> Enum.filter(fn {k, _} -> k in @keep_headers end) |> Map.new()
